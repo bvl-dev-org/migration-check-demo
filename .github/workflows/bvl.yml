@@ -1,0 +1,26 @@
+name: BVL Migration check
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  migration-check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The migrate command is a psql script, and GitHub's ubuntu runners have psql, so nothing is installed first.
+      - uses: bvl-dev-org/migration-check@v1
+        with:
+          migrate-command: ./scripts/apply-new-migrations.sh
+          postgres-container: ${{ job.services.postgres.id }}
+          license-key: ${{ secrets.BVL_LICENSE_KEY }}
+          sizes-file: db/sizes.txt
